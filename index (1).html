@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tirage au sort Secret Santa en ligne gratuit – Père Noël secret</title>
+<meta name="description" content="Organisez votre Secret Santa (Père Noël secret) en 1 minute : tirage au sort gratuit, sans inscription, avec exclusions et un lien secret par participant à envoyer sur WhatsApp.">
+<meta property="og:title" content="Tirage au sort Secret Santa gratuit 🎅">
+<meta property="og:description" content="Tirage au sort en 1 minute, sans inscription. Chacun reçoit son lien secret.">
+<meta property="og:type" content="website">
+<meta name="robots" content="index, follow">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+<style>
+  :root{
+    --vert:#0f3b2e; --vert2:#164d3c; --rouge:#c8323c; --rouge2:#a52630;
+    --creme:#fff8ee; --or:#e8b04a; --texte:#2a2a2a; --gris:#6b6b6b;
+    --rayon:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(circle at 50% 0%, var(--vert2), var(--vert) 70%);
+    color:var(--texte); min-height:100vh; line-height:1.5;
+  }
+  /* neige */
+  .neige{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+  .flocon{position:absolute;top:-10px;color:#fff;opacity:.8;animation:tomber linear infinite}
+  @keyframes tomber{to{transform:translateY(105vh) translateX(30px)}}
+
+  main{position:relative;z-index:1;max-width:640px;margin:0 auto;padding:24px 16px 48px}
+  header{text-align:center;color:var(--creme);margin:16px 0 24px}
+  header h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(2rem,6vw,2.8rem);margin:0 0 6px;letter-spacing:.5px}
+  header p{margin:0;opacity:.85}
+
+  .carte{background:var(--creme);border-radius:var(--rayon);padding:22px;margin-bottom:18px;
+    box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .carte h2{margin:0 0 14px;font-size:1.15rem;display:flex;align-items:center;gap:8px}
+  .num{background:var(--rouge);color:#fff;border-radius:50%;width:26px;height:26px;
+    display:inline-flex;align-items:center;justify-content:center;font-size:.85rem;flex-shrink:0}
+  label{display:block;font-size:.85rem;color:var(--gris);margin:10px 0 4px}
+  input,select{width:100%;padding:11px 12px;border:1.5px solid #ddd2c2;border-radius:10px;
+    font-size:1rem;background:#fff;font-family:inherit}
+  input:focus,select:focus{outline:none;border-color:var(--rouge)}
+  .ligne{display:flex;gap:8px}
+  .ligne > *{flex:1}
+  .ligne .auto{flex:0 0 auto}
+  button{font-family:inherit;font-size:1rem;border:none;border-radius:10px;padding:11px 16px;
+    cursor:pointer;font-weight:600;transition:transform .08s, background .15s}
+  button:active{transform:scale(.97)}
+  .btn-rouge{background:var(--rouge);color:#fff}
+  .btn-rouge:hover{background:var(--rouge2)}
+  .btn-clair{background:#efe5d6;color:var(--texte)}
+  .btn-clair:hover{background:#e5d8c4}
+  .btn-gros{width:100%;padding:15px;font-size:1.1rem;margin-top:6px}
+  .btn-petit{padding:6px 10px;font-size:.85rem}
+  button:disabled{opacity:.5;cursor:not-allowed}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding:0;list-style:none}
+  .chip{background:#fff;border:1.5px solid #ddd2c2;border-radius:999px;padding:6px 8px 6px 14px;
+    display:flex;align-items:center;gap:6px}
+  .chip button{background:none;padding:2px 6px;color:var(--gris);font-size:1rem}
+  .chip button:hover{color:var(--rouge)}
+  .vide{color:var(--gris);font-size:.9rem;margin-top:10px}
+  .compteur{font-size:.85rem;color:var(--gris);margin-top:8px}
+
+  .excl-liste{list-style:none;padding:0;margin:10px 0 0}
+  .excl-liste li{display:flex;justify-content:space-between;align-items:center;background:#fff;
+    border-radius:10px;padding:8px 12px;margin-bottom:6px;border:1.5px solid #ddd2c2;font-size:.95rem}
+  .check{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.9rem;color:var(--texte)}
+  .check input{width:auto}
+  details summary{cursor:pointer;color:var(--gris);font-size:.9rem}
+
+  .erreur{background:#fde8e8;color:#8a1f1f;border-radius:10px;padding:10px 12px;margin-top:12px;font-size:.92rem;display:none}
+
+  .resultats li{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;
+    border:1.5px solid #ddd2c2;border-radius:12px;padding:10px 12px;margin-bottom:8px;flex-wrap:wrap}
+  .resultats ul{list-style:none;padding:0;margin:12px 0 0}
+  .resultats .nom{font-weight:600}
+  .resultats .actions{display:flex;gap:6px}
+  .info{background:#fff3d6;border-radius:10px;padding:10px 12px;font-size:.9rem;margin-top:4px}
+
+  /* page de révélation */
+  .reveal{text-align:center}
+  .cadeau{font-size:6rem;cursor:pointer;display:inline-block;animation:secoue 1.6s ease-in-out infinite;
+    user-select:none;margin:10px 0}
+  @keyframes secoue{0%,100%{transform:rotate(0)}10%{transform:rotate(-10deg)}20%{transform:rotate(10deg)}30%{transform:rotate(-6deg)}40%{transform:rotate(0)}}
+  .ouvert{animation:pop .5s ease-out forwards}
+  @keyframes pop{to{transform:scale(1.4);opacity:0}}
+  .destinataire{font-family:Georgia,serif;font-size:clamp(2rem,8vw,3rem);color:var(--rouge);margin:6px 0;
+    animation:apparait .6s ease-out}
+  @keyframes apparait{from{opacity:0;transform:translateY(10px) scale(.9)}to{opacity:1;transform:none}}
+  .details{color:var(--gris);margin-top:10px}
+  .cache{display:none !important}
+
+  .faq h3{font-size:1rem;margin:16px 0 4px}
+  .faq p{margin:0;color:#444;font-size:.95rem}
+  footer{text-align:center;color:var(--creme);opacity:.75;font-size:.85rem;margin-top:24px}
+  footer a{color:var(--or)}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(100px);background:#222;
+    color:#fff;padding:10px 18px;border-radius:999px;transition:transform .25s, opacity .25s;z-index:10;font-size:.95rem;
+    opacity:0;visibility:hidden}
+  .toast.visible{transform:translateX(-50%) translateY(0);opacity:1;visibility:visible}
+</style>
+</head>
+<body>
+<div class="neige" id="neige" aria-hidden="true"></div>
+
+<main>
+  <header>
+    <h1>🎅 Secret Santa</h1>
+    <p>Tirage au sort gratuit, sans inscription, en 1 minute</p>
+  </header>
+
+  <!-- ===================== VUE ORGANISATEUR ===================== -->
+  <section id="vue-orga">
+
+    <div class="carte">
+      <h2><span class="num">1</span> L'événement</h2>
+      <label for="evenement">Nom (optionnel)</label>
+      <input id="evenement" placeholder="Ex : Noël en famille 2026" maxlength="60">
+      <div class="ligne">
+        <div>
+          <label for="budget">Budget max (optionnel)</label>
+          <input id="budget" type="number" min="0" placeholder="Ex : 20" inputmode="numeric">
+        </div>
+        <div>
+          <label for="date">Date d'échange (optionnel)</label>
+          <input id="date" type="date">
+        </div>
+      </div>
+    </div>
+
+    <div class="carte">
+      <h2><span class="num">2</span> Les participants</h2>
+      <div class="ligne">
+        <input id="nom" placeholder="Prénom" maxlength="30" autocomplete="off">
+        <button class="btn-rouge auto" id="ajouter">Ajouter</button>
+      </div>
+      <ul class="chips" id="liste"></ul>
+      <p class="vide" id="liste-vide">Ajoute au moins 3 personnes (appuie sur Entrée pour aller plus vite).</p>
+      <p class="compteur" id="compteur"></p>
+    </div>
+
+    <div class="carte">
+      <h2><span class="num">3</span> Exclusions <span style="font-weight:400;color:var(--gris);font-size:.9rem">(optionnel)</span></h2>
+      <p style="margin:0;font-size:.92rem;color:var(--gris)">Pour éviter qu'un couple ou des frères et sœurs se tirent entre eux.</p>
+      <div class="ligne" style="margin-top:10px">
+        <select id="excl-a" aria-label="Personne"></select>
+        <select id="excl-b" aria-label="Ne doit pas offrir à"></select>
+      </div>
+      <label class="check"><input type="checkbox" id="excl-mutuel" checked> Dans les deux sens</label>
+      <button class="btn-clair" id="ajouter-excl" style="margin-top:10px;width:100%">+ Ajouter l'exclusion</button>
+      <ul class="excl-liste" id="excl-liste"></ul>
+    </div>
+
+    <button class="btn-rouge btn-gros" id="tirer">🎲 Lancer le tirage au sort</button>
+    <div class="erreur" id="erreur"></div>
+
+    <div class="carte resultats cache" id="resultats" style="margin-top:18px">
+      <h2>✅ Tirage effectué !</h2>
+      <p class="erreur" id="alerte-hors-ligne" style="display:none">⚠️ Tu utilises un aperçu ou un fichier local : ces liens ne marcheront pas chez les autres. Ouvre ton site depuis son adresse en ligne (ex : https://ton-pseudo.github.io/secret-santa/) et refais le tirage là-bas.</p>
+      <p class="info">Envoie à chaque personne <strong>son propre lien</strong>. Elle seule découvrira à qui elle offre un cadeau. Toi non plus tu ne sais pas, n'ouvre pas les liens des autres 😉</p>
+      <ul id="liens"></ul>
+      <button class="btn-clair" id="tout-copier" style="width:100%;margin-top:6px">📋 Copier tous les liens</button>
+      <button class="btn-clair" id="recommencer" style="width:100%;margin-top:8px">🔄 Refaire un tirage</button>
+    </div>
+
+    <div class="carte faq">
+      <h2>❓ Questions fréquentes</h2>
+      <h3>Comment fonctionne ce tirage au sort Secret Santa ?</h3>
+      <p>Ajoutez les prénoms des participants, lancez le tirage, puis envoyez à chacun son lien secret (par WhatsApp, SMS, Messenger…). En ouvrant son lien, chaque personne découvre uniquement à qui elle doit offrir un cadeau.</p>
+      <h3>Est-ce vraiment gratuit et sans inscription ?</h3>
+      <p>Oui. Pas de compte, pas d'adresse e-mail demandée. Le tirage se fait directement dans votre navigateur.</p>
+      <h3>L'organisateur peut-il voir les résultats ?</h3>
+      <p>Non, les résultats ne sont jamais affichés. Ils sont cachés dans les liens : tant que vous n'ouvrez pas le lien de quelqu'un d'autre, la surprise reste totale, même pour vous.</p>
+      <h3>Peut-on empêcher deux personnes de se tirer ?</h3>
+      <p>Oui, grâce aux exclusions : idéal pour les couples ou les frères et sœurs qui s'offrent déjà des cadeaux.</p>
+      <h3>Quel budget pour un Secret Santa ?</h3>
+      <p>Entre amis ou collègues, on voit souvent 10 à 20 €. En famille, 20 à 50 €. L'important est que tout le monde soit d'accord sur le montant.</p>
+    </div>
+  </section>
+
+  <!-- ===================== VUE PARTICIPANT ===================== -->
+  <section id="vue-reveal" class="cache">
+    <div class="carte reveal">
+      <p id="reveal-evenement" style="color:var(--gris);margin:0"></p>
+      <h2 style="justify-content:center;font-size:1.4rem" id="reveal-bonjour"></h2>
+      <div id="etape-cadeau">
+        <div class="cadeau" id="cadeau" role="button" tabindex="0" aria-label="Ouvrir le cadeau">🎁</div>
+        <p>Clique sur le cadeau pour découvrir à qui tu offres un cadeau</p>
+        <p style="font-size:.85rem;color:var(--gris)">Vérifie que personne ne regarde ton écran 👀</p>
+      </div>
+      <div id="etape-resultat" class="cache">
+        <p style="margin:0">Tu offres un cadeau à…</p>
+        <div class="destinataire" id="destinataire"></div>
+        <div class="details" id="reveal-details"></div>
+        <p style="margin-top:18px;font-size:.9rem">🤫 Garde le secret !</p>
+      </div>
+      <div id="etape-erreur" class="cache">
+        <p>Oups, ce lien semble incomplet ou abîmé. Demande à l'organisateur de te le renvoyer.</p>
+      </div>
+    </div>
+    <div class="carte" style="text-align:center">
+      <p style="margin:0 0 10px">Toi aussi, organise ton Secret Santa en 1 minute :</p>
+      <a href="./" id="lien-accueil"><button class="btn-rouge" style="width:100%">🎅 Organiser mon tirage gratuit</button></a>
+    </div>
+  </section>
+
+  <footer>
+    Fait avec ❤️ · Ce site t'a aidé ? <a href="https://ko-fi.com/" target="_blank" rel="noopener" id="lien-don">Offre-moi un chocolat chaud ☕</a>
+  </footer>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   Secret Santa – tout se passe dans le navigateur.
+   Les résultats sont encodés dans le #hash de chaque lien,
+   donc aucun serveur ne voit jamais les noms.
+   ========================================================= */
+
+const $ = (id) => document.getElementById(id);
+
+// ---------- État ----------
+let participants = [];
+let exclusions = [];   // tableau de paires [donneur, receveur] interdites
+
+// ---------- Sauvegarde locale (pour ne pas tout perdre si on recharge) ----------
+const CLE = "secret-santa-v1";
+function sauvegarder() {
+  try {
+    localStorage.setItem(CLE, JSON.stringify({
+      participants, exclusions,
+      evenement: $("evenement").value, budget: $("budget").value, date: $("date").value
+    }));
+  } catch (e) { /* stockage indisponible : pas grave */ }
+}
+function charger() {
+  try {
+    const d = JSON.parse(localStorage.getItem(CLE));
+    if (!d) return;
+    participants = Array.isArray(d.participants) ? d.participants : [];
+    exclusions = Array.isArray(d.exclusions) ? d.exclusions : [];
+    $("evenement").value = d.evenement || "";
+    $("budget").value = d.budget || "";
+    $("date").value = d.date || "";
+  } catch (e) {}
+}
+
+// ---------- Encodage des liens ----------
+// JSON -> octets -> petit brouillage XOR -> base64 "URL safe".
+// Le brouillage sert juste à ce que le prénom ne soit pas lisible en clair dans le lien.
+const CLE_XOR = [83, 97, 110, 116, 97, 50, 54];
+function encoder(obj) {
+  const octets = new TextEncoder().encode(JSON.stringify(obj));
+  let bin = "";
+  octets.forEach((o, i) => { bin += String.fromCharCode(o ^ CLE_XOR[i % CLE_XOR.length]); });
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function decoder(texte) {
+  let b64 = texte.replace(/-/g, "+").replace(/_/g, "/");
+  while (b64.length % 4) b64 += "=";
+  const bin = atob(b64);
+  const octets = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) octets[i] = bin.charCodeAt(i) ^ CLE_XOR[i % CLE_XOR.length];
+  return JSON.parse(new TextDecoder().decode(octets));
+}
+
+// ---------- Algorithme du tirage ----------
+function melanger(tab) {
+  const t = [...tab];
+  for (let i = t.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [t[i], t[j]] = [t[j], t[i]];
+  }
+  return t;
+}
+function estInterdit(donneur, receveur) {
+  if (donneur === receveur) return true;
+  return exclusions.some(([a, b]) => a === donneur && b === receveur);
+}
+// Recherche avec retour en arrière : on attribue un receveur à chaque donneur,
+// et si on se retrouve bloqué on revient en arrière pour essayer autre chose.
+function tirage() {
+  // on traite d'abord les personnes les plus contraintes
+  const donneurs = melanger(participants).sort((a, b) =>
+    exclusions.filter(e => e[0] === b).length - exclusions.filter(e => e[0] === a).length);
+  const pris = new Set();
+  const resultat = {};
+  function placer(i) {
+    if (i === donneurs.length) return true;
+    const d = donneurs[i];
+    for (const r of melanger(participants)) {
+      if (pris.has(r) || estInterdit(d, r)) continue;
+      pris.add(r); resultat[d] = r;
+      if (placer(i + 1)) return true;
+      pris.delete(r); delete resultat[d];
+    }
+    return false;
+  }
+  return placer(0) ? resultat : null;
+}
+
+// ---------- Affichage ----------
+function afficherParticipants() {
+  const ul = $("liste");
+  ul.innerHTML = "";
+  participants.forEach((p) => {
+    const li = document.createElement("li");
+    li.className = "chip";
+    const span = document.createElement("span");
+    span.textContent = p;
+    const btn = document.createElement("button");
+    btn.textContent = "✕";
+    btn.setAttribute("aria-label", "Retirer " + p);
+    btn.onclick = () => retirerParticipant(p);
+    li.append(span, btn);
+    ul.appendChild(li);
+  });
+  $("liste-vide").classList.toggle("cache", participants.length >= 3);
+  $("compteur").textContent = participants.length ? participants.length + " participant" + (participants.length > 1 ? "s" : "") : "";
+  remplirSelects();
+  afficherExclusions();
+}
+function remplirSelects() {
+  [["excl-a", "Qui…"], ["excl-b", "…ne doit pas offrir à"]].forEach(([id, txt]) => {
+    const s = $(id);
+    const ancien = s.value;
+    s.innerHTML = "";
+    const opt0 = document.createElement("option");
+    opt0.value = ""; opt0.textContent = txt;
+    s.appendChild(opt0);
+    participants.forEach(p => {
+      const o = document.createElement("option");
+      o.value = p; o.textContent = p;
+      s.appendChild(o);
+    });
+    if (participants.includes(ancien)) s.value = ancien;
+  });
+}
+function afficherExclusions() {
+  const ul = $("excl-liste");
+  ul.innerHTML = "";
+  exclusions.forEach(([a, b], i) => {
+    const li = document.createElement("li");
+    const span = document.createElement("span");
+    span.textContent = a + " ✗→ " + b;
+    const btn = document.createElement("button");
+    btn.className = "btn-clair btn-petit";
+    btn.textContent = "Retirer";
+    btn.onclick = () => { exclusions.splice(i, 1); afficherExclusions(); sauvegarder(); };
+    li.append(span, btn);
+    ul.appendChild(li);
+  });
+}
+
+// ---------- Actions ----------
+function ajouterParticipant() {
+  const champ = $("nom");
+  const nom = champ.value.trim().replace(/\s+/g, " ");
+  cacherErreur();
+  if (!nom) return;
+  if (participants.some(p => p.toLowerCase() === nom.toLowerCase())) {
+    montrerErreur("« " + nom + " » est déjà dans la liste. Ajoute une initiale pour les différencier (ex : Léa M.).");
+    return;
+  }
+  participants.push(nom);
+  champ.value = "";
+  champ.focus();
+  afficherParticipants();
+  sauvegarder();
+}
+function retirerParticipant(nom) {
+  participants = participants.filter(p => p !== nom);
+  exclusions = exclusions.filter(([a, b]) => a !== nom && b !== nom);
+  afficherParticipants();
+  sauvegarder();
+}
+function ajouterExclusion() {
+  const a = $("excl-a").value, b = $("excl-b").value;
+  cacherErreur();
+  if (!a || !b) return montrerErreur("Choisis deux personnes pour l'exclusion.");
+  if (a === b) return montrerErreur("Choisis deux personnes différentes.");
+  const ajout = (x, y) => { if (!exclusions.some(e => e[0] === x && e[1] === y)) exclusions.push([x, y]); };
+  ajout(a, b);
+  if ($("excl-mutuel").checked) ajout(b, a);
+  afficherExclusions();
+  sauvegarder();
+}
+
+function lancerTirage() {
+  cacherErreur();
+  if (participants.length < 3) return montrerErreur("Il faut au moins 3 participants pour un Secret Santa.");
+  const res = tirage();
+  if (!res) return montrerErreur("Impossible de faire un tirage avec ces exclusions 😕 Retire-en une ou ajoute des participants.");
+
+  const base = location.origin + location.pathname;
+  const infos = {
+    e: $("evenement").value.trim().slice(0, 60),
+    b: $("budget").value,
+    d: $("date").value
+  };
+  const ul = $("liens");
+  ul.innerHTML = "";
+  const tous = [];
+  participants.forEach(p => {
+    const lien = base + "#" + encoder({ g: p, r: res[p], ...infos });
+    tous.push(p + " : " + lien);
+    const li = document.createElement("li");
+    const nom = document.createElement("span");
+    nom.className = "nom"; nom.textContent = "🎁 " + p;
+    const actions = document.createElement("div");
+    actions.className = "actions";
+    const copier = document.createElement("button");
+    copier.className = "btn-clair btn-petit"; copier.textContent = "Copier le lien";
+    copier.onclick = () => copierTexte(lien, "Lien de " + p + " copié !");
+    const wa = document.createElement("a");
+    wa.href = "https://wa.me/?text=" + encodeURIComponent("🎅 Secret Santa" + (infos.e ? " – " + infos.e : "") + " ! Voici ton lien secret pour découvrir à qui tu offres un cadeau : " + lien);
+    wa.target = "_blank"; wa.rel = "noopener";
+    const waBtn = document.createElement("button");
+    waBtn.className = "btn-rouge btn-petit"; waBtn.textContent = "WhatsApp";
+    wa.appendChild(waBtn);
+    actions.append(copier, wa);
+    li.append(nom, actions);
+    ul.appendChild(li);
+  });
+  $("tout-copier").onclick = () => copierTexte(tous.join("\n"), "Tous les liens sont copiés !");
+  const enLigne = /^https?:$/.test(location.protocol) && window.self === window.top;
+  $("alerte-hors-ligne").style.display = enLigne ? "none" : "block";
+  $("resultats").classList.remove("cache");
+  $("resultats").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+// ---------- Utilitaires ----------
+function montrerErreur(msg) { const e = $("erreur"); e.textContent = msg; e.style.display = "block"; }
+function cacherErreur() { $("erreur").style.display = "none"; }
+let minuteurToast;
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("visible");
+  clearTimeout(minuteurToast); minuteurToast = setTimeout(() => t.classList.remove("visible"), 2000);
+}
+function copierTexte(texte, msg) {
+  const fallback = () => {
+    const ta = document.createElement("textarea");
+    ta.value = texte; document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); toast(msg); } catch (e) { prompt("Copie ce texte :", texte); }
+    ta.remove();
+  };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(texte).then(() => toast(msg), fallback);
+  } else fallback();
+}
+function formaterDate(iso) {
+  const [a, m, j] = iso.split("-").map(Number);
+  if (!a || !m || !j) return "";
+  return new Date(a, m - 1, j).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+}
+
+// ---------- Vue participant ----------
+function afficherReveal(code) {
+  $("vue-orga").classList.add("cache");
+  $("vue-reveal").classList.remove("cache");
+  let data;
+  try {
+    data = decoder(code);
+    if (typeof data.g !== "string" || typeof data.r !== "string") throw 0;
+  } catch (e) {
+    $("etape-cadeau").classList.add("cache");
+    $("etape-erreur").classList.remove("cache");
+    return;
+  }
+  document.title = "🎁 Ton Secret Santa";
+  $("reveal-evenement").textContent = data.e ? "🎄 " + data.e : "";
+  $("reveal-bonjour").textContent = "Salut " + data.g + " !";
+  $("destinataire").textContent = data.r;
+  const details = [];
+  if (data.b) details.push("💰 Budget max : " + data.b + " €");
+  if (data.d) { const f = formaterDate(data.d); if (f) details.push("📅 Échange le " + f); }
+  details.forEach(t => { const p = document.createElement("div"); p.textContent = t; $("reveal-details").appendChild(p); });
+
+  const ouvrir = () => {
+    const c = $("cadeau");
+    if (c.classList.contains("ouvert")) return;
+    c.classList.add("ouvert");
+    setTimeout(() => {
+      $("etape-cadeau").classList.add("cache");
+      $("etape-resultat").classList.remove("cache");
+    }, 450);
+  };
+  $("cadeau").onclick = ouvrir;
+  $("cadeau").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") ouvrir(); };
+  $("lien-accueil").href = location.pathname;
+}
+
+// ---------- Neige ----------
+function neige() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const n = $("neige");
+  for (let i = 0; i < 35; i++) {
+    const f = document.createElement("span");
+    f.className = "flocon"; f.textContent = "❄";
+    f.style.left = Math.random() * 100 + "vw";
+    f.style.fontSize = (8 + Math.random() * 14) + "px";
+    f.style.animationDuration = (7 + Math.random() * 10) + "s";
+    f.style.animationDelay = (-Math.random() * 15) + "s";
+    f.style.opacity = 0.3 + Math.random() * 0.6;
+    n.appendChild(f);
+  }
+}
+
+// ---------- Démarrage ----------
+neige();
+const code = location.hash.slice(1);
+if (code) {
+  afficherReveal(code);
+} else {
+  charger();
+  afficherParticipants();
+  $("ajouter").onclick = ajouterParticipant;
+  $("nom").addEventListener("keydown", (e) => { if (e.key === "Enter") ajouterParticipant(); });
+  $("ajouter-excl").onclick = ajouterExclusion;
+  $("tirer").onclick = lancerTirage;
+  $("recommencer").onclick = () => { $("resultats").classList.add("cache"); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  ["evenement", "budget", "date"].forEach(id => $(id).addEventListener("input", sauvegarder));
+}
+window.addEventListener("hashchange", () => location.reload());
+</script>
+</body>
+</html>
