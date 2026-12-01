@@ -33,6 +33,17 @@
   header h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(2rem,6vw,2.8rem);margin:0 0 6px;letter-spacing:.5px}
   header p{margin:0;opacity:.85}
 
+  /* compte à rebours */
+  .decompte{text-align:center;color:var(--creme);margin:0 0 22px}
+  .decompte-titre{margin:0 0 10px;font-size:1rem;opacity:.9}
+  .decompte-cases{display:flex;justify-content:center;gap:10px}
+  .decompte-case{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:12px;
+    min-width:72px;padding:10px 6px 8px}
+  .decompte-case b{display:block;font-family:Georgia,"Times New Roman",serif;font-size:clamp(1.6rem,6vw,2.2rem);
+    line-height:1;color:var(--or);font-variant-numeric:tabular-nums}
+  .decompte-case span{font-size:.75rem;opacity:.8}
+  .decompte-noel{font-family:Georgia,"Times New Roman",serif;font-size:clamp(1.6rem,6vw,2.2rem);color:var(--or);margin:0}
+
   .carte{background:var(--creme);border-radius:var(--rayon);padding:22px;margin-bottom:18px;
     box-shadow:0 10px 30px rgba(0,0,0,.25)}
   .carte h2{margin:0 0 14px;font-size:1.15rem;display:flex;align-items:center;gap:8px}
@@ -111,6 +122,18 @@
     <h1>🎅 Secret Santa</h1>
     <p>Tirage au sort gratuit, sans inscription, en 1 minute</p>
   </header>
+
+  <!-- ===================== COMPTE À REBOURS ===================== -->
+  <div class="decompte" id="decompte" aria-live="off">
+    <p class="decompte-titre" id="decompte-titre">🎄 Noël dans</p>
+    <div class="decompte-cases" id="decompte-cases">
+      <div class="decompte-case"><b id="dc-j">0</b><span>jours</span></div>
+      <div class="decompte-case"><b id="dc-h">00</b><span>heures</span></div>
+      <div class="decompte-case"><b id="dc-m">00</b><span>minutes</span></div>
+      <div class="decompte-case"><b id="dc-s">00</b><span>secondes</span></div>
+    </div>
+    <p class="decompte-noel cache" id="decompte-noel">🎄 Joyeux Noël ! 🎅</p>
+  </div>
 
   <!-- ===================== VUE ORGANISATEUR ===================== -->
   <section id="vue-orga">
@@ -208,6 +231,7 @@
   </section>
 
   <footer>
+    <p style="margin:0 0 6px">Autre outil : <a href="../resolutions/">🎯 Tracker de bonnes résolutions</a></p>
     Fait avec ❤️ · Ce site t'a aidé ? <a href="https://ko-fi.com/" target="_blank" rel="noopener" id="lien-don">Offre-moi un chocolat chaud ☕</a>
   </footer>
 </main>
@@ -226,6 +250,35 @@ const $ = (id) => document.getElementById(id);
 // ---------- État ----------
 let participants = [];
 let exclusions = [];   // tableau de paires [donneur, receveur] interdites
+
+// ---------- Compte à rebours jusqu'à Noël ----------
+// Avant le 25 décembre : décompte jusqu'au 25 à minuit.
+// Le 25 décembre (toute la journée) : "Joyeux Noël !".
+// À partir du 26 : décompte jusqu'au Noël de l'année suivante.
+function prochainNoel(maintenant) {
+  let noel = new Date(maintenant.getFullYear(), 11, 25);
+  const finNoel = new Date(maintenant.getFullYear(), 11, 26);
+  if (maintenant >= finNoel) noel = new Date(maintenant.getFullYear() + 1, 11, 25);
+  return noel;
+}
+function majDecompte() {
+  const maintenant = new Date();
+  const noel = prochainNoel(maintenant);
+  const reste = noel - maintenant;
+  const cestNoel = reste <= 0;
+  $("decompte-cases").classList.toggle("cache", cestNoel);
+  $("decompte-titre").classList.toggle("cache", cestNoel);
+  $("decompte-noel").classList.toggle("cache", !cestNoel);
+  if (cestNoel) return;
+  const s = Math.floor(reste / 1000);
+  const jours = Math.floor(s / 86400);
+  $("dc-j").textContent = jours;
+  $("dc-h").textContent = String(Math.floor(s % 86400 / 3600)).padStart(2, "0");
+  $("dc-m").textContent = String(Math.floor(s % 3600 / 60)).padStart(2, "0");
+  $("dc-s").textContent = String(s % 60).padStart(2, "0");
+  $("dc-j").nextElementSibling.textContent = jours > 1 ? "jours" : "jour";
+  $("decompte-titre").textContent = "🎄 Noël " + noel.getFullYear() + " dans";
+}
 
 // ---------- Sauvegarde locale (pour ne pas tout perdre si on recharge) ----------
 const CLE = "secret-santa-v1";
@@ -512,6 +565,8 @@ function neige() {
 
 // ---------- Démarrage ----------
 neige();
+majDecompte();
+setInterval(majDecompte, 1000);
 const code = location.hash.slice(1);
 if (code) {
   afficherReveal(code);
